@@ -518,7 +518,47 @@ Fitting the clumsy helmets just in time,
 But someone still was yelling out and stumbling
 And flound'ring like a man in fire or lime.—
 Dim through the misty panes and thick green light,
-As under a green sea, I saw him drowning.`}
+As under a green sea, I saw him drowning.`},
+{t:"The Love Song of J. Alfred Prufrock",a:"T. S. Eliot, 1915 (opening)",also:["Prufrock","The Love Song of Alfred Prufrock"],x:`Let us go then, you and I,
+When the evening is spread out against the sky
+Like a patient etherized upon a table;
+Let us go, through certain half-deserted streets,
+The muttering retreats
+Of restless nights in one-night cheap hotels
+And sawdust restaurants with oyster-shells:
+Streets that follow like a tedious argument
+Of insidious intent
+To lead you to an overwhelming question...
+Oh, do not ask, "What is it?"
+Let us go and make our visit.
+
+In the room the women come and go
+Talking of Michelangelo.`},
+{t:"The Waste Land",a:"T. S. Eliot, 1922 (opening)",also:["The Burial of the Dead"],x:`April is the cruellest month, breeding
+Lilacs out of the dead land, mixing
+Memory and desire, stirring
+Dull roots with spring rain.
+Winter kept us warm, covering
+Earth in forgetful snow, feeding
+A little life with dried tubers.
+Summer surprised us, coming over the Starnbergersee
+With a shower of rain; we stopped in the colonnade,
+And went on in sunlight, into the Hofgarten,
+And drank coffee, and talked for an hour.`},
+{t:"Shall I Compare Thee to a Summer's Day?",a:"William Shakespeare, 1609",also:["Sonnet 18","Sonnet XVIII","Shall I Compare Thee"],x:`Shall I compare thee to a summer's day?
+Thou art more lovely and more temperate:
+Rough winds do shake the darling buds of May,
+And summer's lease hath all too short a date:
+Sometime too hot the eye of heaven shines,
+And often is his gold complexion dimm'd;
+And every fair from fair sometime declines,
+By chance, or nature's changing course, untrimm'd;
+But thy eternal summer shall not fade,
+Nor lose possession of that fair thou ow'st;
+Nor shall Death brag thou wander'st in his shade,
+When in eternal lines to time thou grow'st:
+So long as men can breathe or eyes can see,
+So long lives this, and this gives life to thee.`}
 ];
 // Words left in plain text: articles, conjunctions, prepositions.
 const PLAIN=new Set(("a an the and or but nor yet so if as than that though although because while when where unless until till lest whether since "+
@@ -656,8 +696,8 @@ function finish(d){
   save();draw();
 }
 const norm=s=>clean(s).toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9 ]/g,"").replace(/^\s*(the|an|a) /,"").replace(/ /g,"");
-function near(a,b){ // equal, or one typo in a longer title
-  if(a===b)return true;if(b.length<7||Math.abs(a.length-b.length)>1)return false;
+function near(a,b){ // equal, or one typo in a longer title without a number
+  if(a===b)return true;if(b.length<7||/\d/.test(a+b)||Math.abs(a.length-b.length)>1)return false;
   let i=0;while(i<a.length&&a[i]===b[i])i++;
   return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i);
 }
