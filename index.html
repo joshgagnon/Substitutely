@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Substitutely</title>
+<meta name="claude:search" content="Substitutely is a word puzzle game in the spirit of Redactle and cryptograms. A classic poem appears with its articles, conjunctions and prepositions in plain text and every other word in a substitution cipher. The player lines up letters on two cipher wheels, or types, to break the code and name the poem in as few guesses as possible. A daily poem keeps a streak, and up to three clues are available. Pink page with a large blue and white cipher disk.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Unbounded:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd0dc,#2b0f22);--ink:light-dark(#2a0f1e,#ffe6ec);--dock:light-dark(#ffb0c4,#43183a);--code:light-dark(#2a23c9,#b3b8ff);--ring:#2a23c9;--face:light-dark(#fff,#ffe6ec);--dark:#2a0f1e;--red:light-dark(#c4220c,#ff8a70);--hub:#d92b12;--big:Unbounded,"Arial Black",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Mono",ui-monospace,Menlo,monospace;overflow:hidden;display:flex;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:22px;padding:0 16px;background:var(--ink);color:var(--bg);font-weight:500;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+button.quiet{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{flex:none;display:flex;align-items:center;gap:8px;padding:8px 16px;width:100%;max-width:900px;margin:auto}
+#brand{flex:1}header h1{font:800 clamp(17px,4.4vw,26px)/1.1 var(--big);margin:0}#count{font-size:14px;line-height:1.3;font-weight:500}
+header button{padding:0 14px}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#page{max-width:720px;margin:auto;padding:12px 16px 40px}
+#title{font:800 clamp(22px,6.4vw,36px)/1.75 var(--big);margin:0 0 4px}
+#title .c{font-weight:800}#title .w{white-space:normal;overflow-wrap:anywhere}
+#by{margin:0 0 20px}
+.l{padding-left:1.6em;text-indent:-1.6em;line-height:2.05;font-size:clamp(16px,2.4vw,19px)}
+.gap{height:1.1em}
+.w{white-space:nowrap}
+.c{position:relative;color:var(--code);font-weight:500;cursor:pointer;border-radius:4px}
+.c.on{background:var(--ring);color:#fff}
+.c.on[data-g]::before{content:attr(data-g);position:absolute;left:0;right:0;top:-1.02em;text-align:center;text-indent:0;color:var(--red);line-height:1}
+#title .c.on[data-g]::before{font-size:.62em;top:-.75em}
+.s{border-bottom:2px solid var(--code)}
+.s.new{animation:pop .7s}
+@keyframes pop{0%{background:var(--hub);color:#fff}}
+</style>
+<header><div id="brand"><h1>Substitutely</h1><div id="count">0 guesses</div></div><button id="pick" class="quiet">Poem 1</button><button id="help" class="quiet" aria-label="How to play">?</button></header>
+<main id="scroll"><div id="page"><h2 id="title"></h2><p id="by"></p><div id="text"></div></div></main>
+
+<style>
+#dock{flex:none;position:relative;height:268px;background:var(--dock);overflow:hidden;user-select:none;-webkit-user-select:none}
+#disk{position:absolute;left:50%;top:58px;width:524px;height:524px;margin-left:-262px;touch-action:none;cursor:grab}
+#disk text{font:800 25px var(--big);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#outer text{fill:#fff}#inner text{fill:var(--dark);font-size:20px}
+#disk text.off{opacity:.25}#disk g.x line{stroke:var(--hub);stroke-width:3}
+#disk g:not(.x)>line{display:none}
+#outer,#inner{transition:transform .25s cubic-bezier(.2,.9,.3,1.1)}.drag #outer,.drag #inner{transition:none}
+#disk:focus-visible{outline:0}
+.corner{position:absolute;top:8px;z-index:2;padding:0 13px}
+#mode{left:12px}#name{right:12px}#clue{left:50%;transform:translateX(-50%)}
+#hub{position:absolute;left:50%;transform:translateX(-50%);top:198px;width:220px;text-align:center;color:#fff;font-size:14px;line-height:1.2}
+#pair{height:18px;white-space:nowrap}
+#go{background:#fff;color:var(--dark);margin-top:3px;min-width:132px;font-family:var(--big)}
+#go:disabled{opacity:1;background:#ff9c88}
+#keys{display:none;position:absolute;left:0;right:0;bottom:8px;max-width:560px;margin:auto;padding:0 6px}
+#keys div{display:flex;justify-content:center;gap:4px;margin-top:4px}
+#keys button{flex:1;max-width:52px;padding:0;border-radius:8px;background:var(--face);color:var(--dark);font-size:18px}
+#keys button.cur{background:var(--ring);color:#fff}
+#keys button.x{text-decoration:line-through;text-decoration-color:var(--hub);text-decoration-thickness:3px}
+.typing #disk{display:none}.typing #keys{display:block}
+.typing #hub{top:57px;color:var(--ink);width:min(340px,94%);display:flex;align-items:center;justify-content:center;gap:12px}.typing #go{min-width:110px;margin:0}
+.miss{animation:sh .35s}@keyframes sh{25%{translate:-9px}60%{translate:7px}}
+#won{position:absolute;inset:0;background:var(--ring);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;z-index:3;padding:16px}
+#won h2{font:800 clamp(22px,6vw,34px)/1.1 var(--big);margin:0}#won p{margin:0}
+#won button{background:#fff;color:var(--dark)}#won .row{justify-content:center}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#say{position:absolute;left:-9999px}
+@media(max-width:500px){.l{font-size:16px}}
+
+dialog{border:0;border-radius:20px;padding:22px;width:min(480px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:var(--bg);color:var(--ink);box-shadow:0 0 0 3px var(--ink)}
+dialog::backdrop{background:#2a0f1eb0}
+#dname{margin-top:12vh}
+dialog h2{font:800 22px/1.15 var(--big);margin:0 0 12px}dialog p{margin:0 0 12px}
+dialog label{display:block;margin-bottom:12px}
+dialog input,dialog textarea{display:block;width:100%;margin-top:4px;padding:11px;border:2px solid var(--ink);border-radius:10px;background:var(--face);color:var(--dark)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;margin-bottom:18px}
+#grid button{height:64px;border-radius:12px;padding:0;line-height:1.2;font:800 20px/1.1 var(--big);background:var(--dock);color:var(--ink)}
+#grid small{display:block;font:13px "DM Mono",monospace}#grid .ok{background:var(--ring);color:#fff}
+.err{color:var(--red);min-height:1.5em}
+#clues{display:grid;gap:8px;margin-bottom:12px}#clues button{text-align:left;border-radius:12px;padding:10px 16px;background:var(--dock);color:var(--ink)}#clues small{display:block;font-size:14px;font-weight:400}
+#today{width:100%;min-height:60px;border-radius:12px;background:var(--hub);color:#fff;font:800 18px/1.3 var(--big);margin-bottom:12px}#today small{display:block;font:14px "DM Mono",monospace}
+</style>
+<section id="dock" aria-label="Cipher controls">
+<button id="mode" class="corner">Use keys</button><button id="clue" class="corner">3 clues</button><button id="name" class="corner">Name it</button>
+<svg id="disk" viewBox="-262 -262 524 524" tabindex="0" role="group" aria-label="Cipher wheels. Left and right arrows turn the cipher wheel, up and down turn the plain wheel, Enter guesses.">
+<circle r="258" fill="var(--dark)"/><g id="outer"><circle r="250" fill="var(--ring)"/></g><circle r="194" fill="var(--dark)"/><g id="inner"><circle r="190" fill="var(--face)"/></g><circle r="138" fill="var(--dark)"/><circle r="134" fill="var(--hub)"/>
+<path d="M-25-255H25L20-140H-20Z" fill="none" stroke="var(--hub)" stroke-width="5" stroke-linejoin="round"/><path d="M-13-262H13L0-246Z" fill="var(--hub)"/></svg>
+<div id="hub"><div id="pair"></div><button id="go">Guess</button></div>
+<div id="keys"></div>
+<div id="won" hidden><h2 id="wt"></h2><p id="wp"></p><div class="row"><button id="next">Next poem</button><button id="copy">Copy result</button></div></div>
+</section>
+<div id="say" role="status"></div>
+
+<dialog id="dhelp"><h2>Break the code, name the poem</h2>
+<p>The poem and its title share one substitution cipher: each blue capital always stands for the same letter, and never for itself. Articles, conjunctions and prepositions are already in plain text.</p>
+<p>Turn the blue wheel to a coded letter, or tap one in the poem. Turn the white wheel to the letter you think it is. Your idea is pencilled in above the text for free. Pressing Guess counts.</p>
+<p>On a keyboard, type a letter to try it, use the left and right arrows to change the coded letter, and press Enter to guess.</p>
+<p>Name the poem as soon as you recognise it. A wrong name also costs one guess. Lowest score wins.</p>
+<p>Stuck? You have three clues per poem, and each adds one guess. A new daily poem arrives at midnight, the same for everyone.</p>
+<button data-close>Play</button></dialog>
+
+<dialog id="dclue"><h2>Take a clue</h2><p>Three per poem. Each one adds a guess to your score.</p><div id="clues"></div><button data-close>Keep solving</button></dialog>
+
+<dialog id="dname"><form id="fname"><h2>Name it</h2><label>Title<input id="tin" autocomplete="off" autocapitalize="words" enterkeyhint="go"></label><p class="err" id="terr" role="alert"></p><div class="row"><button>Guess title</button><button type="button" class="quiet" data-close>Keep solving</button></div></form></dialog>
+
+<dialog id="dpick"><h2>Choose a poem</h2><button id="today"></button><div id="grid"></div>
+<div class="row"><button id="own" class="quiet">Use your own text</button><button id="again" class="quiet">Restart this one</button><button id="quit" class="quiet">Reveal answer</button><button data-close>Close</button></div></dialog>
+
+<dialog id="down"><form id="fown"><h2>Use your own text</h2><p>Paste anything with a title, then hand over the screen. It stays in this browser.</p><label>Title<input id="ot" autocomplete="off"></label><label>Text<textarea id="ox" rows="7"></textarea></label><p class="err" id="oerr" role="alert"></p><div class="row"><button>Encipher it</button><button type="button" class="quiet" data-close>Cancel</button></div></form></dialog>
+
+<script>
+{
+// ---------- Puzzles. Append new ones at the end: the position is the poem number.
+// t: title, a: author, also: other accepted titles, x: text
+const POEMS=[
+{t:"The Road Not Taken",a:"Robert Frost, 1916",x:`Two roads diverged in a yellow wood,
+And sorry I could not travel both
+And be one traveler, long I stood
+And looked down one as far as I could
+To where it bent in the undergrowth;
+
+Then took the other, as just as fair,
+And having perhaps the better claim,
+Because it was grassy and wanted wear;
+Though as for that the passing there
+Had worn them really about the same,
+
+And both that morning equally lay
+In leaves no step had trodden black.
+Oh, I kept the first for another day!
+Yet knowing how way leads on to way,
+I doubted if I should ever come back.
+
+I shall be telling this with a sigh
+Somewhere ages and ages hence:
+Two roads diverged in a wood, and I—
+I took the one less traveled by,
+And that has made all the difference.`},
+{t:"The Tyger",a:"William Blake, 1794",also:["The Tiger"],x:`Tyger Tyger, burning bright,
+In the forests of the night;
+What immortal hand or eye,
+Could frame thy fearful symmetry?
+
+In what distant deeps or skies,
+Burnt the fire of thine eyes?
+On what wings dare he aspire?
+What the hand, dare seize the fire?
+
+And what shoulder, and what art,
+Could twist the sinews of thy heart?
+And when thy heart began to beat,
+What dread hand? and what dread feet?
+
+What the hammer? what the chain,
+In what furnace was thy brain?
+What the anvil? what dread grasp,
+Dare its deadly terrors clasp!
+
+When the stars threw down their spears
+And water'd heaven with their tears:
+Did he smile his work to see?
+Did he who made the Lamb make thee?`},
+{t:"Ozymandias",a:"Percy Bysshe Shelley, 1818",x:`I met a traveller from an antique land,
+Who said: Two vast and trunkless legs of stone
+Stand in the desert. Near them, on the sand,
+Half sunk, a shattered visage lies, whose frown,
+And wrinkled lip, and sneer of cold command,
+Tell that its sculptor well those passions read
+Which yet survive, stamped on these lifeless things,
+The hand that mocked them, and the heart that fed:
+And on the pedestal these words appear:
+"My name is Ozymandias, king of kings:
+Look on my works, ye Mighty, and despair!"
+Nothing beside remains. Round the decay
+Of that colossal wreck, boundless and bare
+The lone and level sands stretch far away.`},
+{t:"Fire and Ice",a:"Robert Frost, 1920",x:`Some say the world will end in fire,
+Some say in ice.
+From what I've tasted of desire
+I hold with those who favor fire.
+But if it had to perish twice,
+I think I know enough of hate
+To say that for destruction ice
+Is also great
+And would suffice.`},
+{t:"Invictus",a:"William Ernest Henley, 1888",x:`Out of the night that covers me,
+Black as the pit from pole to pole,
+I thank whatever gods may be
+For my unconquerable soul.
+
+In the fell clutch of circumstance
+I have not winced nor cried aloud.
+Under the bludgeonings of chance
+My head is bloody, but unbowed.
+
+Beyond this place of wrath and tears
+Looms but the Horror of the shade,
+And yet the menace of the years
+Finds and shall find me unafraid.
+
+It matters not how strait the gate,
+How charged with punishments the scroll,
+I am the master of my fate,
+I am the captain of my soul.`},
+{t:"I Wandered Lonely as a Cloud",a:"William Wordsworth, 1815",also:["Daffodils"],x:`I wandered lonely as a cloud
+That floats on high o'er vales and hills,
+When all at once I saw a crowd,
+A host, of golden daffodils;
+Beside the lake, beneath the trees,
+Fluttering and dancing in the breeze.
+
+Continuous as the stars that shine
+And twinkle on the milky way,
+They stretched in never-ending line
+Along the margin of a bay:
+Ten thousand saw I at a glance,
+Tossing their heads in sprightly dance.
+
+The waves beside them danced; but they
+Out-did the sparkling waves in glee:
+A poet could not but be gay,
+In such a jocund company:
+I gazed—and gazed—but little thought
+What wealth the show to me had brought:
+
+For oft, when on my couch I lie
+In vacant or in pensive mood,
+They flash upon that inward eye
+Which is the bliss of solitude;
+And then my heart with pleasure fills,
+And dances with the daffodils.`},
+{t:"Stopping by Woods on a Snowy Evening",a:"Robert Frost, 1923",also:["Stopping by Woods"],x:`Whose woods these are I think I know.
+His house is in the village though;
+He will not see me stopping here
+To watch his woods fill up with snow.
+
+My little horse must think it queer
+To stop without a farmhouse near
+Between the woods and frozen lake
+The darkest evening of the year.
+
+He gives his harness bells a shake
+To ask if there is some mistake.
+The only other sound's the sweep
+Of easy wind and downy flake.
+
+The woods are lovely, dark and deep,
+But I have promises to keep,
+And miles to go before I sleep,
+And miles to go before I sleep.`},
+{t:"The New Colossus",a:"Emma Lazarus, 1883",x:`Not like the brazen giant of Greek fame,
+With conquering limbs astride from land to land;
+Here at our sea-washed, sunset gates shall stand
+A mighty woman with a torch, whose flame
+Is the imprisoned lightning, and her name
+Mother of Exiles. From her beacon-hand
+Glows world-wide welcome; her mild eyes command
+The air-bridged harbor that twin cities frame.
+"Keep, ancient lands, your storied pomp!" cries she
+With silent lips. "Give me your tired, your poor,
+Your huddled masses yearning to breathe free,
+The wretched refuse of your teeming shore.
+Send these, the homeless, tempest-tost to me,
+I lift my lamp beside the golden door!"`},
+{t:"In Flanders Fields",a:"John McCrae, 1915",x:`In Flanders fields the poppies blow
+Between the crosses, row on row,
+That mark our place; and in the sky
+The larks, still bravely singing, fly
+Scarce heard amid the guns below.
+
+We are the Dead. Short days ago
+We lived, felt dawn, saw sunset glow,
+Loved and were loved, and now we lie
+In Flanders fields.
+
+Take up our quarrel with the foe:
+To you from failing hands we throw
+The torch; be yours to hold it high.
+If ye break faith with us who die
+We shall not sleep, though poppies grow
+In Flanders fields.`},
+{t:"The Raven",a:"Edgar Allan Poe, 1845 (opening)",x:`Once upon a midnight dreary, while I pondered, weak and weary,
+Over many a quaint and curious volume of forgotten lore—
+While I nodded, nearly napping, suddenly there came a tapping,
+As of some one gently rapping, rapping at my chamber door.
+"'Tis some visitor," I muttered, "tapping at my chamber door—
+Only this and nothing more."
+
+Ah, distinctly I remember it was in the bleak December;
+And each separate dying ember wrought its ghost upon the floor.
+Eagerly I wished the morrow;—vainly I had sought to borrow
+From my books surcease of sorrow—sorrow for the lost Lenore—
+For the rare and radiant maiden whom the angels name Lenore—
+Nameless here for evermore.`},
+{t:"She Walks in Beauty",a:"Lord Byron, 1815",x:`She walks in beauty, like the night
+Of cloudless climes and starry skies;
+And all that's best of dark and bright
+Meet in her aspect and her eyes;
+Thus mellowed to that tender light
+Which heaven to gaudy day denies.
+
+One shade the more, one ray the less,
+Had half impaired the nameless grace
+Which waves in every raven tress,
+Or softly lightens o'er her face;
+Where thoughts serenely sweet express,
+How pure, how dear their dwelling-place.
+
+And on that cheek, and o'er that brow,
+So soft, so calm, yet eloquent,
+The smiles that win, the tints that glow,
+But tell of days in goodness spent,
+A mind at peace with all below,
+A heart whose love is innocent!`},
+{t:"The Charge of the Light Brigade",a:"Alfred, Lord Tennyson, 1854 (opening)",also:["Charge of the Light Brigade"],x:`Half a league, half a league,
+Half a league onward,
+All in the valley of Death
+Rode the six hundred.
+"Forward, the Light Brigade!
+Charge for the guns!" he said.
+Into the valley of Death
+Rode the six hundred.
+
+"Forward, the Light Brigade!"
+Was there a man dismayed?
+Not though the soldier knew
+Someone had blundered.
+Theirs not to make reply,
+Theirs not to reason why,
+Theirs but to do and die.
+Into the valley of Death
+Rode the six hundred.
+
+Cannon to right of them,
+Cannon to left of them,
+Cannon in front of them
+Volleyed and thundered;
+Stormed at with shot and shell,
+Boldly they rode and well,
+Into the jaws of Death,
+Into the mouth of hell
+Rode the six hundred.`},
+{t:"Kubla Khan",a:"Samuel Taylor Coleridge, 1816 (opening)",x:`In Xanadu did Kubla Khan
+A stately pleasure-dome decree:
+Where Alph, the sacred river, ran
+Through caverns measureless to man
+Down to a sunless sea.
+So twice five miles of fertile ground
+With walls and towers were girdled round;
+And there were gardens bright with sinuous rills,
+Where blossomed many an incense-bearing tree;
+And here were forests ancient as the hills,
+Enfolding sunny spots of greenery.`},
+{t:"O Captain! My Captain!",a:"Walt Whitman, 1865 (opening)",x:`O Captain! my Captain! our fearful trip is done,
+The ship has weather'd every rack, the prize we sought is won,
+The port is near, the bells I hear, the people all exulting,
+While follow eyes the steady keel, the vessel grim and daring;
+But O heart! heart! heart!
+O the bleeding drops of red,
+Where on the deck my Captain lies,
+Fallen cold and dead.`},
+{t:"The Owl and the Pussy-Cat",a:"Edward Lear, 1871 (opening)",x:`The Owl and the Pussy-cat went to sea
+In a beautiful pea-green boat,
+They took some honey, and plenty of money,
+Wrapped up in a five-pound note.
+The Owl looked up to the stars above,
+And sang to a small guitar,
+"O lovely Pussy! O Pussy, my love,
+What a beautiful Pussy you are,
+You are,
+You are!
+What a beautiful Pussy you are!"`},
+{t:"Jabberwocky",a:"Lewis Carroll, 1871",x:`'Twas brillig, and the slithy toves
+Did gyre and gimble in the wabe;
+All mimsy were the borogoves,
+And the mome raths outgrabe.
+
+"Beware the Jabberwock, my son!
+The jaws that bite, the claws that catch!
+Beware the Jubjub bird, and shun
+The frumious Bandersnatch!"
+
+He took his vorpal sword in hand:
+Long time the manxome foe he sought—
+So rested he by the Tumtum tree,
+And stood awhile in thought.
+
+And, as in uffish thought he stood,
+The Jabberwock, with eyes of flame,
+Came whiffling through the tulgey wood,
+And burbled as it came!
+
+One, two! One, two! And through and through
+The vorpal blade went snicker-snack!
+He left it dead, and with its head
+He went galumphing back.`},
+{t:"Annabel Lee",a:"Edgar Allan Poe, 1849 (opening)",x:`It was many and many a year ago,
+In a kingdom by the sea,
+That a maiden there lived whom you may know
+By the name of Annabel Lee;
+And this maiden she lived with no other thought
+Than to love and be loved by me.
+
+I was a child and she was a child,
+In this kingdom by the sea,
+But we loved with a love that was more than love—
+I and my Annabel Lee—
+With a love that the wingèd seraphs of Heaven
+Coveted her and me.`},
+{t:"A Red, Red Rose",a:"Robert Burns, 1794",also:["My Luve is Like a Red Red Rose","My Love is Like a Red Red Rose"],x:`O my Luve's like a red, red rose
+That's newly sprung in June;
+O my Luve's like the melodie
+That's sweetly play'd in tune.
+
+As fair art thou, my bonnie lass,
+So deep in luve am I;
+And I will luve thee still, my dear,
+Till a' the seas gang dry.
+
+Till a' the seas gang dry, my dear,
+And the rocks melt wi' the sun;
+I will love thee still, my dear,
+While the sands o' life shall run.
+
+And fare thee weel, my only luve,
+And fare thee weel awhile!
+And I will come again, my luve,
+Though it were ten thousand mile.`},
+{t:"How Do I Love Thee?",a:"Elizabeth Barrett Browning, 1850",also:["Sonnet 43","How do I love thee let me count the ways"],x:`How do I love thee? Let me count the ways.
+I love thee to the depth and breadth and height
+My soul can reach, when feeling out of sight
+For the ends of being and ideal grace.
+I love thee to the level of every day's
+Most quiet need, by sun and candle-light.
+I love thee freely, as men strive for right;
+I love thee purely, as they turn from praise.
+I love thee with the passion put to use
+In my old griefs, and with my childhood's faith.
+I love thee with a love I seemed to lose
+With my lost saints. I love thee with the breath,
+Smiles, tears, of all my life; and, if God choose,
+I shall but love thee better after death.`},
+{t:"Trees",a:"Joyce Kilmer, 1913",x:`I think that I shall never see
+A poem lovely as a tree.
+
+A tree whose hungry mouth is prest
+Against the earth's sweet flowing breast;
+
+A tree that looks at God all day,
+And lifts her leafy arms to pray;
+
+A tree that may in Summer wear
+A nest of robins in her hair;
+
+Upon whose bosom snow has lain;
+Who intimately lives with rain.
+
+Poems are made by fools like me,
+But only God can make a tree.`},
+{t:"The Lake Isle of Innisfree",a:"William Butler Yeats, 1890",also:["Innisfree"],x:`I will arise and go now, and go to Innisfree,
+And a small cabin build there, of clay and wattles made;
+Nine bean-rows will I have there, a hive for the honey-bee,
+And live alone in the bee-loud glade.
+
+And I shall have some peace there, for peace comes dropping slow,
+Dropping from the veils of the morning to where the cricket sings;
+There midnight's all a glimmer, and noon a purple glow,
+And evening full of the linnet's wings.
+
+I will arise and go now, for always night and day
+I hear lake water lapping with low sounds by the shore;
+While I stand on the roadway, or on the pavements grey,
+I hear it in the deep heart's core.`},
+{t:"Remember",a:"Christina Rossetti, 1862",x:`Remember me when I am gone away,
+Gone far away into the silent land;
+When you can no more hold me by the hand,
+Nor I half turn to go yet turning stay.
+Remember me when no more day by day
+You tell me of our future that you planned:
+Only remember me; you understand
+It will be late to counsel then or pray.
+Yet if you should forget me for a while
+And afterwards remember, do not grieve:
+For if the darkness and corruption leave
+A vestige of the thoughts that once I had,
+Better by far you should forget and smile
+Than that you should remember and be sad.`},
+{t:"Dover Beach",a:"Matthew Arnold, 1867 (opening)",x:`The sea is calm tonight.
+The tide is full, the moon lies fair
+Upon the straits; on the French coast the light
+Gleams and is gone; the cliffs of England stand,
+Glimmering and vast, out in the tranquil bay.
+Come to the window, sweet is the night-air!
+Only, from the long line of spray
+Where the sea meets the moon-blanched land,
+Listen! you hear the grating roar
+Of pebbles which the waves draw back, and fling,
+At their return, up the high strand,
+Begin, and cease, and then again begin,
+With tremulous cadence slow, and bring
+The eternal note of sadness in.`},
+{t:"Dulce et Decorum Est",a:"Wilfred Owen, 1920 (opening)",x:`Bent double, like old beggars under sacks,
+Knock-kneed, coughing like hags, we cursed through sludge,
+Till on the haunting flares we turned our backs,
+And towards our distant rest began to trudge.
+Men marched asleep. Many had lost their boots,
+But limped on, blood-shod. All went lame; all blind;
+Drunk with fatigue; deaf even to the hoots
+Of gas-shells dropping softly behind.
+
+Gas! GAS! Quick, boys!—An ecstasy of fumbling
+Fitting the clumsy helmets just in time,
+But someone still was yelling out and stumbling
+And flound'ring like a man in fire or lime.—
+Dim through the misty panes and thick green light,
+As under a green sea, I saw him drowning.`}
+];
+// Words left in plain text: articles, conjunctions, prepositions.
+const PLAIN=new Set(("a an the and or but nor yet so if as than that though although because while when where unless until till lest whether since "+
+"of to in on at by for from with into onto upon up down out over o'er under above below beneath beside besides between betwixt beyond through throughout during before after about around against along amid amidst among amongst across behind within without near off toward towards past per via").split(" "));
+
+const $=i=>document.getElementById(i),AZ="ABCDEFGHIJKLMNOPQRSTUVWXYZ",N=26,STEP=360/N;
+const mod=n=>((n%N)+N)%N;
+let db={cur:1,games:{},typing:false,own:null,seen:false},P,G,key,freq,order,titleSet,oi=0,ii=0; // oi/ii: unwrapped wheel positions
+const save=()=>{try{localStorage.setItem("substitutely",JSON.stringify(db))}catch{}};
+const c=()=>AZ[mod(oi)],p=()=>AZ[mod(ii)];
+const plural=n=>n+(n===1?" guess":" guesses");
+
+// Seeded, so everyone gets the same cipher for the same poem number or date.
+const random=seed=>{let s=seed>>>0;return ()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+// Daily ids look like d2026-12-27 and use the player's local date. Every poem comes up once before any repeats.
+const dayId=(back=0)=>{const d=new Date();d.setDate(d.getDate()-back);return "d"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const daily=id=>/^d\d{4}-\d\d-\d\d$/.test(id);
+const dayNo=id=>Math.round((Date.parse(id.slice(1))-Date.parse("2026-12-27"))/864e5)+1;
+const dayPoem=no=>{const n=POEMS.length,i=((no-1)%n+n)%n;return shuffle(POEMS.map((_,k)=>k+1),random(Math.floor((no-1)/n)+4242))[i]};
+const streak=()=>{const won=i=>db.games[dayId(i)]?.done===1;let i=won(0)?0:1,n=0;while(won(i)){i++;n++}return n};
+const label=id=>id==="own"?"Your text":daily(id)?(id===dayId()?"Today":"Day "+dayNo(id)):"Poem "+id;
+function cipher(seed){
+  const r=random(seed);let a;do a=shuffle([...AZ],r);while(a.some((x,i)=>x===AZ[i]));
+  return a;
+}
+const clean=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2018\u2019]/g,"'");
+const esc=s=>s.replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const WORD=/[A-Za-z]+(?:'[A-Za-z]+)*/g;
+function encode(line,all){ // -> html; counts letters
+  let out="",at=0;
+  for(const m of clean(line).matchAll(WORD)){
+    out+=esc(clean(line).slice(at,m.index));at=m.index+m[0].length;
+    if(!all&&PLAIN.has(m[0].toLowerCase()))out+=m[0];
+    else out+='<span class="w">'+[...m[0]].map(ch=>{
+      const i=AZ.indexOf(ch.toUpperCase());if(i<0)return ch;
+      const k=key[i];freq[k]=(freq[k]||0)+1;
+      return `<span class="c" data-c="${k}" data-p="${ch}">${k}</span>`}).join("")+"</span>";
+  }
+  return out+esc(clean(line).slice(at));
+}
+function load(id){
+  if(id==="own"&&!db.own)id=1;
+  if(id!=="own"&&!daily(id)&&!POEMS[id-1])id=1;
+  db.cur=id;G=db.games[id]=db.games[id]||{log:"",solved:{},tried:{},names:[],done:0};G.clues=G.clues||[];
+  if(daily(id)&&!POEMS[G.n-1])G.n=dayPoem(dayNo(id)); // kept, so adding poems never changes a day already started
+  P=id==="own"?db.own:POEMS[(daily(id)?G.n:id)-1];
+  key=cipher(id==="own"?P.seed:daily(id)?dayNo(id)*104729+17:id*7919);freq={};
+  const words=clean(P.t).match(WORD)||[];
+  $("title").innerHTML=encode(P.t,words.every(w=>PLAIN.has(w.toLowerCase())));
+  titleSet=new Set([...$("title").querySelectorAll(".c")].map(e=>e.dataset.c));
+  $("text").innerHTML=P.x.split("\n").map(l=>l.trim()?`<div class="l">${encode(l)}</div>`:'<div class="gap"></div>').join("");
+  order=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]||(a<b?-1:1));
+  $("pick").textContent=label(id);
+  for(const e of document.querySelectorAll(".c"))if(G.solved[e.dataset.c]||G.done)reveal(e);
+  $("scroll").scrollTop=0;
+  spin("o",AZ.indexOf(order.find(k=>!G.solved[k])||order[0]));spin("i",0);
+  save();draw();
+}
+function reveal(e,fresh){e.className="s"+(fresh?" new":"");e.textContent=e.dataset.p;e.removeAttribute("data-g")}
+function spin(w,i){ // shortest way round
+  const cur=w==="o"?oi:ii;let d=mod(i-cur);if(d>13)d-=N;
+  if(w==="o")oi=cur+d;else ii=cur+d;
+}
+function used(){return new Set(Object.values(G.solved))}
+function block(){ // reason the current pair can't be guessed, or ""
+  if(!freq[c()])return c()+" isn't in this text";
+  if(G.solved[c()])return c()+" is solved";
+  if(used().has(p()))return p()+" is already placed";
+  if(c()===p())return c()+" never means "+c();
+  if((G.tried[c()]||[]).includes(p()))return c()+" isn't "+p();
+  return "";
+}
+function turn(){$("outer").style.transform=`rotate(${-oi*STEP}deg)`;$("inner").style.transform=`rotate(${-ii*STEP}deg)`}
+function draw(){
+  turn();
+  const why=block(),u=used(),tr=G.tried[c()]||[];
+  for(const e of document.querySelectorAll(".c")){
+    const on=!G.done&&e.dataset.c===c();e.classList.toggle("on",on);
+    if(on&&!why)e.dataset.g=p();else e.removeAttribute("data-g");
+  }
+  document.querySelectorAll("#outer g").forEach((g,i)=>g.firstChild.classList.toggle("off",!freq[AZ[i]]||!!G.solved[AZ[i]]));
+  document.querySelectorAll("#inner g").forEach((g,i)=>{g.firstChild.classList.toggle("off",u.has(AZ[i]));g.classList.toggle("x",tr.includes(AZ[i]))});
+  for(const b of document.querySelectorAll("#keys button")){const k=b.textContent;b.disabled=u.has(k);b.className=(k===p()?"cur ":"")+(tr.includes(k)?"x":"")}
+  $("pair").textContent=why||`${c()} = ${p()}?  (${c()} ×${freq[c()]})`;
+  $("go").disabled=!!why||!!G.done;
+  $("count").textContent=plural(G.log.length);
+  $("dock").classList.toggle("typing",db.typing&&!G.done);
+  $("mode").textContent=db.typing?"Wheels":"Use keys";
+  $("won").hidden=!G.done;$("quit").hidden=!!G.done;
+  const [,poet,year]=(P.a||"").match(/^(.*), (\d{4})/)||[],has=k=>G.clues.includes(k);
+  const by=G.done?P.a||"":[has("p")&&"By "+poet,has("y")&&(has("p")?"":"From ")+year].filter(Boolean).join(", ");
+  $("by").textContent=by;$("by").hidden=!by;
+  const left=3-G.clues.length;$("clue").textContent=left===1?"1 clue":left+" clues";$("clue").disabled=!left;
+  if(G.done){
+    $("wt").textContent=G.done===1?"Solved in "+plural(G.log.length):"Answer revealed";
+    const day=daily(db.cur),st=streak();
+    $("wp").textContent=P.t+(day&&G.done===1&&db.cur===dayId()?`. ${st}-day streak.`:"")+(day?" New poem at midnight.":"");
+    $("next").textContent=db.games[dayId()]?.done?"Next poem":"Today's poem";
+    $("copy").hidden=G.done!==1;$("copy").textContent="Copy result";
+  }
+}
+function guess(){
+  if(G.done||block())return;
+  const k=c(),l=p();
+  if(key[AZ.indexOf(l)]===k){
+    G.log+="h";solve(k);
+    if(titleOpen())return finish(1);
+    advance();
+  }else{
+    (G.tried[k]=G.tried[k]||[]).push(l);G.log+="m";
+    $("say").textContent=`No, ${k} is not ${l}`;
+    const d=$("hub");d.classList.remove("miss");void d.offsetWidth;d.classList.add("miss");
+  }
+  save();draw();
+}
+function solve(k){G.solved[k]=AZ[key.indexOf(k)];document.querySelectorAll(`.c[data-c="${k}"]`).forEach(e=>reveal(e,true));$("say").textContent=`${k} is ${G.solved[k]}`}
+function advance(){ // move on to the commonest coded letter left, and off any letter already placed
+  const nx=order.find(x=>!G.solved[x]);if(nx&&G.solved[c()])spin("o",AZ.indexOf(nx));
+  if(block()){let n=0;do ii++;while(block()&&++n<N)}
+}
+const titleOpen=()=>[...titleSet].every(x=>G.solved[x]);
+function clue(k){
+  if(G.done||G.clues.length>=3)return;
+  const l=freq[c()]&&!G.solved[c()]?c():order.find(x=>!G.solved[x]);
+  G.clues.push(k);G.log+="c";
+  if(k==="l"){solve(l);if(titleOpen())return finish(1);advance()}
+  save();draw();
+  if(k!=="l"){$("scroll").scrollTop=0;$("say").textContent=$("by").textContent}
+}
+function finish(d){
+  G.done=d;if(d===1&&db.cur!=="own"&&!daily(db.cur)){const b=db.best=db.best||{},n=G.log.length;b[db.cur]=Math.min(b[db.cur]??1e9,n)}
+  document.querySelectorAll(".c").forEach(e=>reveal(e,true));
+  $("scroll").scrollTop=0;$("say").textContent=(d===1?"Solved. ":"")+P.t;
+  save();draw();
+}
+const norm=s=>clean(s).toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9 ]/g,"").replace(/^\s*(the|an|a) /,"").replace(/ /g,"");
+function near(a,b){ // equal, or one typo in a longer title
+  if(a===b)return true;if(b.length<7||Math.abs(a.length-b.length)>1)return false;
+  let i=0;while(i<a.length&&a[i]===b[i])i++;
+  return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i);
+}
+
+// ---------- Build wheels and keys
+const ring=(id,r)=>$(id).insertAdjacentHTML("beforeend",[...AZ].map((l,i)=>`<g transform="rotate(${i*STEP}) translate(0 ${-r})"><text>${l}</text><line x1="-11" y1="9" x2="11" y2="-9"/></g>`).join(""));
+ring("outer",221);ring("inner",164);
+$("keys").innerHTML=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"].map(r=>"<div>"+[...r].map(k=>`<button>${k}</button>`).join("")+"</div>").join("");
+
+// ---------- Wheel dragging
+const disk=$("disk");let drag=null;
+const ang=e=>{const b=disk.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;return{a:Math.atan2(x,-y)*180/Math.PI,r:Math.hypot(x,y)}};
+disk.addEventListener("pointerdown",e=>{const q=ang(e);if(q.r<138||q.r>262)return;
+  drag={w:q.r>192?"o":"i",a:q.a,s:q.a,moved:0,v:0,t:e.timeStamp};disk.setPointerCapture(e.pointerId);disk.classList.add("drag")});
+disk.addEventListener("pointermove",e=>{if(!drag)return;const q=ang(e);let d=q.a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;
+  const dt=Math.max(1,e.timeStamp-drag.t);drag.v=.6*drag.v+.4*d/dt;drag.t=e.timeStamp;drag.a=q.a;drag.moved+=Math.abs(d);
+  if(drag.w==="o")oi-=d/STEP;else ii-=d/STEP;turn()});
+const drop=e=>{if(!drag)return;const g=drag;drag=null;disk.classList.remove("drag");
+  const base=g.w==="o"?oi:ii;
+  const fling=g.moved<3?g.s/STEP:e.timeStamp-g.t<60?-Math.max(-6,Math.min(6,g.v*110/STEP)):0; // a tap brings that letter to the pointer
+  if(g.w==="o")oi=Math.round(base+fling);else ii=Math.round(base+fling);draw()};
+disk.addEventListener("pointerup",drop);disk.addEventListener("pointercancel",drop);
+
+// ---------- Other controls
+$("page").addEventListener("click",e=>{const t=e.target.closest(".c");if(t&&!G.done){spin("o",AZ.indexOf(t.dataset.c));draw()}});
+$("keys").addEventListener("click",e=>{if(e.target.tagName==="BUTTON"){spin("i",AZ.indexOf(e.target.textContent));draw()}});
+$("go").onclick=guess;
+$("mode").onclick=()=>{db.typing=!db.typing;save();draw()};
+const stepTo=(w,d)=>{let i=w==="o"?oi:ii,n=0;const u=used(),bad=()=>w==="o"?!freq[AZ[mod(i)]]||G.solved[AZ[mod(i)]]:u.has(AZ[mod(i)]);do i+=d;while(bad()&&++n<N);if(w==="o")oi=i;else ii=i;draw()};
+addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector("dialog[open]")||G.done)return;
+  if(/^[a-z]$/i.test(e.key)){spin("i",AZ.indexOf(e.key.toUpperCase()));draw()}
+  else if(e.key==="ArrowRight")stepTo("o",1);else if(e.key==="ArrowLeft")stepTo("o",-1);
+  else if(e.key==="ArrowUp")stepTo("i",1);else if(e.key==="ArrowDown")stepTo("i",-1);
+  else if(e.key==="Enter"&&(!e.target.closest("button")||e.target.closest("#keys")))guess();
+  else return;
+  e.preventDefault();
+});
+document.addEventListener("click",e=>{if(e.detail)e.target.closest("button")?.blur(); // so Enter means Guess, not the last button pressed
+  if(e.target.closest("[data-close]"))e.target.closest("dialog").close()});
+for(const d of document.querySelectorAll("dialog"))d.addEventListener("close",()=>document.activeElement?.blur()); // focus returns to the opener, which would catch Enter
+$("help").onclick=()=>$("dhelp").showModal();
+$("clue").onclick=()=>{
+  const l=freq[c()]&&!G.solved[c()]?c():order.find(x=>!G.solved[x]),used=k=>G.clues.includes(k);
+  const a=[["l",`Solve the letter ${l}`,"The coded letter you have selected"]];
+  if(P.a)a.push(["y","When was it written?","Shows the year"],["p","Who wrote it?","Shows the poet"]);
+  $("clues").innerHTML=a.filter(([k])=>!P.a||!used(k)).map(([k,t,d])=>`<button data-k="${k}">${t}<small>${d}</small></button>`).join("");
+  $("dclue").showModal()};
+$("clues").onclick=e=>{const b=e.target.closest("button");if(b){$("dclue").close();clue(b.dataset.k)}};
+$("name").onclick=()=>{$("terr").textContent="";$("dname").showModal();$("tin").focus()};
+$("fname").onsubmit=e=>{e.preventDefault();const v=norm($("tin").value);if(!v)return;
+  if([P.t,...(P.also||[])].some(t=>near(v,norm(t)))){G.log+="t";$("tin").value="";$("dname").close();return finish(1)}
+  if(G.names.includes(v)){$("terr").textContent="You already tried that one.";return}
+  G.names.push(v);G.log+="n";$("terr").textContent="Not that one. That cost a guess.";$("tin").select();save();draw()};
+$("pick").onclick=()=>{
+  $("grid").innerHTML=POEMS.map((_,i)=>{const g=db.games[i+1],b=db.best?.[i+1];return `<button data-n="${i+1}" class="${b?"ok":""}">${i+1}<small>${b?"best "+Number(b):g?.done?"seen":g?.log?"started":"new"}</small></button>`}).join("");
+  const t=db.games[dayId()],st=streak();
+  $("today").innerHTML=`Today's poem<small>${t?.done===1?"Solved in "+plural(t.log.length):t?.done?"Answer revealed":t?.log?"In progress, "+plural(t.log.length):"Not started"}${st?`, ${st}-day streak`:""}</small>`;
+  $("again").hidden=daily(db.cur);
+  $("dpick").showModal()};
+$("today").onclick=()=>{$("dpick").close();load(dayId())};
+$("grid").onclick=e=>{const b=e.target.closest("button");if(b){$("dpick").close();load(+b.dataset.n)}};
+$("again").onclick=()=>{delete db.games[db.cur];$("dpick").close();load(db.cur)};
+$("quit").onclick=()=>{$("dpick").close();finish(2)};
+$("own").onclick=()=>{$("dpick").close();$("oerr").textContent="";$("down").showModal()};
+$("fown").onsubmit=e=>{e.preventDefault();const t=$("ot").value.trim(),x=$("ox").value.trim();
+  if(!/[a-z]/i.test(clean(t))||!/[a-z]/i.test(clean(x))){$("oerr").textContent="Add a title and some text, using the letters A to Z.";return}
+  db.own={t,x,a:"",seed:Math.floor(Math.random()*1e9)};delete db.games.own;e.target.reset();$("down").close();load("own")};
+$("next").onclick=()=>{if(!db.games[dayId()]?.done)return load(dayId());let n=typeof db.cur==="number"?db.cur:0;for(let i=0;i<POEMS.length;i++){n=n%POEMS.length+1;if(!db.games[n]?.done)break}load(n)};
+$("copy").onclick=async()=>{
+  const s=`Substitutely ${db.cur==="own"?"(own text)":daily(db.cur)?"daily "+dayNo(db.cur):"poem "+db.cur}: ${plural(G.log.length)}\n`+[...G.log].map(x=>({h:"🟦",m:"⬜",n:"🟥",t:"⭐",c:"💡"}[x])).join("");
+  try{await navigator.clipboard.writeText(s);$("copy").textContent="Copied"}catch{$("copy").textContent="Copy blocked"}};
+
+// ---------- Start, putting back whatever was in progress
+const hot=window.claude?.hot,IDS=["tin","ot","ox"];
+hot?.snapshot?.(()=>({db,f:IDS.map(i=>$(i).value),oi,ii}));
+function start(d){
+  let s=d?.db;if(!s)try{s=JSON.parse(localStorage.getItem("substitutely"))}catch{}
+  if(s)Object.assign(db,s);
+  const g=db.games[db.cur],busy=g&&g.log&&!g.done&&!daily(db.cur); // open on today's poem unless another is half solved
+  load(d?.db||busy?db.cur:dayId());
+  if(d?.db){d.f?.forEach((v,i)=>$(IDS[i]).value=v);oi=d.oi;ii=d.ii;draw()}
+  if(!db.seen){db.seen=true;save();$("dhelp").showModal()}
+}
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script></body></html>
