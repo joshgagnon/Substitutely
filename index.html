@@ -69,6 +69,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #won h2{font:800 clamp(22px,6vw,34px)/1.1 var(--big);margin:0}#won p{margin:0}
 #won button{background:#fff;color:var(--dark)}#won .row{justify-content:center}
 .row{display:flex;gap:8px;flex-wrap:wrap}
+#lead{list-style:none;margin:0 0 14px;padding:0}#lead li{display:flex;gap:12px;padding:8px 12px;border-radius:10px}#lead li:nth-child(odd){background:var(--dock)}#lead li.me{background:var(--ring);color:#fff}
+#lead b{font-family:var(--big);min-width:1.8em}#lead i{font-style:normal}#lead span{flex:1;overflow-wrap:anywhere}
 #say{position:absolute;left:-9999px}
 @media(max-width:500px){.l{font-size:16px}}
 
@@ -92,7 +94,7 @@ dialog input,dialog textarea{display:block;width:100%;margin-top:4px;padding:11p
 <path d="M-25-255H25L20-140H-20Z" fill="none" stroke="var(--hub)" stroke-width="5" stroke-linejoin="round"/><path d="M-13-262H13L0-246Z" fill="var(--hub)"/></svg>
 <div id="hub"><div id="pair"></div><button id="go">Guess</button></div>
 <div id="keys"></div>
-<div id="won" hidden><h2 id="wt"></h2><p id="wp"></p><div class="row"><button id="next">Next poem</button><button id="copy">Copy result</button></div></div>
+<div id="won" hidden><h2 id="wt"></h2><p id="wp"></p><div class="row"><button id="next">Next poem</button><button id="copy">Copy result</button><button id="board">Leaderboard</button></div></div>
 </section>
 <div id="say" role="status"></div>
 
@@ -109,10 +111,15 @@ dialog input,dialog textarea{display:block;width:100%;margin-top:4px;padding:11p
 <dialog id="dname"><form id="fname"><h2>Name it</h2><label>Title<input id="tin" autocomplete="off" autocapitalize="words" enterkeyhint="go"></label><p class="err" id="terr" role="alert"></p><div class="row"><button>Guess title</button><button type="button" class="quiet" data-close>Keep solving</button></div></form></dialog>
 
 <dialog id="dpick"><h2>Choose a poem</h2><button id="today"></button><div id="grid"></div>
-<div class="row"><button id="own" class="quiet">Use your own text</button><button id="again" class="quiet">Restart this one</button><button id="quit" class="quiet">Reveal answer</button><button data-close>Close</button></div></dialog>
+<div class="row"><button id="board2" class="quiet">Leaderboard</button><button id="own" class="quiet">Use your own text</button><button id="again" class="quiet">Restart this one</button><button id="quit" class="quiet">Reveal answer</button><button data-close>Close</button></div></dialog>
+
+<dialog id="dlead"><h2 id="lh">Today's leaderboard</h2><p id="ls" role="status"></p><ol id="lead"></ol>
+<form id="fjoin"><label><span id="lj">Your name on the leaderboard</span><input id="pn" maxlength="32" autocomplete="nickname"></label><p id="lnote">Your name and daily scores will be public, so use a nickname. Your progress is saved online too, apart from your own texts.</p><p class="err" id="jerr" role="alert"></p>
+<div class="row"><button id="jgo">Join</button><button type="button" class="quiet" data-close>Close</button></div></form></dialog>
 
 <dialog id="down"><form id="fown"><h2>Use your own text</h2><p>Paste anything with a title, then hand over the screen. It stays in this browser.</p><label>Title<input id="ot" autocomplete="off"></label><label>Text<textarea id="ox" rows="7"></textarea></label><p class="err" id="oerr" role="alert"></p><div class="row"><button>Encipher it</button><button type="button" class="quiet" data-close>Cancel</button></div></form></dialog>
 
+<script src="fabulous.js"></script>
 <script>
 {
 // ---------- Puzzles. Append new ones at the end: the position is the poem number.
@@ -567,7 +574,8 @@ const PLAIN=new Set(("a an the and or but nor yet so if as than that though alth
 const $=i=>document.getElementById(i),AZ="ABCDEFGHIJKLMNOPQRSTUVWXYZ",N=26,STEP=360/N;
 const mod=n=>((n%N)+N)%N;
 let db={cur:1,games:{},typing:false,own:null,seen:false},P,G,key,freq,order,titleSet,oi=0,ii=0; // oi/ii: unwrapped wheel positions
-const save=()=>{try{localStorage.setItem("substitutely",JSON.stringify(db))}catch{}};
+const keep=()=>{try{localStorage.setItem("substitutely",JSON.stringify(db))}catch{}};
+const save=()=>{keep();sync()};
 const c=()=>AZ[mod(oi)],p=()=>AZ[mod(ii)];
 const plural=n=>n+(n===1?" guess":" guesses");
 
@@ -603,7 +611,7 @@ function encode(line,all){ // -> html; counts letters
 function load(id){
   if(id==="own"&&!db.own)id=1;
   if(id!=="own"&&!daily(id)&&!POEMS[id-1])id=1;
-  db.cur=id;G=db.games[id]=db.games[id]||{log:"",solved:{},tried:{},names:[],done:0};G.clues=G.clues||[];
+  db.cur=id;G=db.games[id]=db.games[id]||{log:"",solved:{},tried:{},names:[],done:0};G.clues=G.clues||[];G.solved=G.solved||{};G.tried=G.tried||{};G.names=G.names||[];
   if(daily(id)&&!POEMS[G.n-1])G.n=dayPoem(dayNo(id)); // kept, so adding poems never changes a day already started
   P=id==="own"?db.own:POEMS[(daily(id)?G.n:id)-1];
   key=cipher(id==="own"?P.seed:daily(id)?dayNo(id)*104729+17:id*7919);freq={};
@@ -770,6 +778,81 @@ $("next").onclick=()=>{if(!db.games[dayId()]?.done)return load(dayId());let n=ty
 $("copy").onclick=async()=>{
   const s=`Substitutely ${db.cur==="own"?"(own text)":daily(db.cur)?"daily "+dayNo(db.cur):"poem "+db.cur}: ${plural(G.log.length)}\n`+[...G.log].map(x=>({h:"🟦",m:"⬜",n:"🟥",t:"⭐",c:"💡"}[x])).join("");
   try{await navigator.clipboard.writeText(s);$("copy").textContent="Copied"}catch{$("copy").textContent="Copy blocked"}};
+
+// ---------- Online: leaderboard and progress. The game never waits for any of this.
+const online=typeof fabulous==="function"?fabulous("substitutely"):null;
+let version=null,timer=0,syncing=false,expired=false;
+function sync(){if(!online?.player||expired)return;clearTimeout(timer);timer=setTimeout(push,4000)}
+function cloudData(){ // what goes online: never the player's own texts
+  const games={},days=Object.keys(db.games).filter(daily).sort();
+  for(const [id,g] of Object.entries(db.games))if(id!=="own"&&(g.log||g.done))games[id]=g.done?{log:g.log,done:g.done,clues:g.clues,n:g.n,sent:g.sent}:g;
+  const data={v:1,games,best:db.best||{}};
+  while(days.length&&new TextEncoder().encode(JSON.stringify(data)).length>30000)delete games[days.shift()]; // slots hold 32 KiB
+  return data;
+}
+function merge(data){ // keep whichever copy of each game is further along
+  if(data?.v!==1)return;let current=false;
+  for(const [id,g] of Object.entries(data.games||{})){
+    const n=daily(id)?POEMS[g.n-1]:POEMS[id-1],l=db.games[id];if(!n||typeof g.log!=="string")continue;
+    if(!l||(!l.done&&(g.done||g.log.length>l.log.length))){db.games[id]=g;if(id===String(db.cur))current=true}
+  }
+  const b=db.best=db.best||{};for(const [id,n] of Object.entries(data.best||{}))if(Number.isInteger(n))b[id]=Math.min(b[id]??n,n);
+  keep();if(current)load(db.cur);else draw();
+}
+async function pull(){
+  try{const s=await online.load(0);version=s.version;merge(s.data)}
+  catch(e){if(e.status!==404)throw e;version=0}
+}
+async function push(){
+  if(syncing)return sync();
+  syncing=true;
+  try{
+    if(version===null)await pull();
+    try{version=await online.save(0,cloudData(),version)}
+    catch(e){if(e.status!==409)throw e;await pull();version=await online.save(0,cloudData(),version)}
+    await sendScores();
+  }catch(e){if(e.status===401)expired=true}
+  syncing=false;
+}
+async function sendScores(){
+  for(const [id,g] of Object.entries(db.games)){
+    if(!daily(id)||g.done!==1||g.sent)continue;
+    if(dayNo(dayId())-dayNo(id)>1){g.sent=true;continue} // that day's board has closed
+    try{await online.submit("daily-"+id.slice(1),g.log.length)}
+    catch(e){if(e.status!==409&&e.status!==422)throw e}
+    g.sent=true;
+  }
+  keep();
+}
+async function board(){
+  const id=daily(db.cur)?db.cur:dayId(),me=online.player;
+  $("lh").textContent=id===dayId()?"Today's leaderboard":"Day "+dayNo(id)+" leaderboard";
+  $("lead").innerHTML="";$("jerr").textContent="";$("pn").value=me?.displayName||"";
+  $("lj").textContent=me?"Your name on the leaderboard":"Pick a name to join";$("lnote").hidden=!!me;$("jgo").textContent=me?"Change name":"Join";
+  if(!$("dlead").open)$("dlead").showModal();
+  if(!me){$("ls").textContent="Join to see how others did on each daily poem.";return}
+  $("ls").textContent="Loading scores...";
+  try{
+    await sendScores();
+    const rows=await online.top("daily-"+id.slice(1));
+    $("lead").replaceChildren(...rows.map(x=>{const li=document.createElement("li");if(x.playerId===me.playerId)li.className="me";
+      for(const [tag,text] of [["b",x.rank],["span",x.displayName],["i",plural(x.score)]]){const e=document.createElement(tag);e.textContent=text;li.append(e)}return li}));
+    $("ls").textContent=rows.length?"Fewest guesses wins. Ties go to whoever finished first.":"No scores yet. Be the first.";
+  }catch(e){
+    if(e.status===401){expired=true;$("ls").textContent="Your online player has expired and can't be recovered. Your progress on this device is safe. Join again to start a new player.";$("jgo").textContent="Join again"}
+    else $("ls").textContent=e.status===404?"The leaderboard for this day isn't available.":e.status===429?"Too many requests. Try again in a minute.":"Can't load the leaderboard right now. Your score will be sent later."}
+}
+$("board").hidden=$("board2").hidden=!online;
+$("board").onclick=board;$("board2").onclick=()=>{$("dpick").close();board()};
+$("fjoin").onsubmit=async e=>{e.preventDefault();const name=$("pn").value.trim();if(!name)return;
+  if(/[<>\p{Cc}\p{Cf}]/u.test(name)){$("jerr").textContent="Use letters, numbers and ordinary symbols, without < or >.";return}
+  $("jgo").disabled=true;$("jerr").textContent="";
+  try{
+    if(expired){online.forget();expired=false;version=null;for(const [id,g] of Object.entries(db.games))if(daily(id))delete g.sent}
+    await online.join(name);await push();await board();
+  }catch(x){if(x.status===401){expired=true;$("jerr").textContent="Your online player has expired. Press again to start a new one."}
+    else $("jerr").textContent=x.status===429?"Too many requests. Try again in a minute.":x.status===400?"That name isn't allowed.":"Can't join right now. Try again later."}
+  $("jgo").disabled=false};
 
 // ---------- Start, putting back whatever was in progress
 const hot=window.claude?.hot,IDS=["tin","ot","ox"];
